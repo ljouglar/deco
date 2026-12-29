@@ -22,7 +22,7 @@ export const state = {
   limitsG: { ...DEFAULT_LIMITS_G, ...store.get("limitsG", {}) }, // gonflage
   siteId: store.get("siteId", "sapenay"),
   dayIdx: 1, hourSel: null, days: [], fcJson: null, fetchedAt: null, fromCache: false, error: null,
-  loadingSite: false, loadingOv: false, live: null, liveLand: null,
+  loadingSite: false, loadingOv: false, loadingLive: false, live: null, liveLand: null,
   home: store.get("home", null), // commune de résidence : { name, area, lat, lon }, pour classer les sites
   view: "overview", ov: null, wantDate: null // l'appli s'ouvre sur le tableau « Où voler ? »
 };

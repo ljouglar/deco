@@ -65,13 +65,13 @@
 
   <nav class="days" id="days" role="tablist" aria-label="Jour"></nav>
   <div id="banner"></div>
-  <main id="main"><p class="empty">Chargement des prévisions…</p></main>
+  <main id="main"></main>
 
   <div class="bar">
     <button id="sitesBtn">Mes sites</button>
-    <button id="limitsBtn">Mes limites</button>
-    <button id="limitsVolBtn" hidden aria-label="Limites de vol">Lim. vol</button>
-    <button id="limitsGBtn" hidden aria-label="Limites de gonflage">Lim. gonflage</button>
+    <button id="limitsBtn">Limites vol</button>
+    <button id="limitsVolBtn" hidden>Limites vol</button>
+    <button id="limitsGBtn" hidden>Limites gonflage</button>
   </div>
 
   <footer class="status" id="status"></footer>
@@ -84,90 +84,97 @@
 </div>
 
 <dialog id="limitsDlg">
-  <h2 tabindex="-1" autofocus id="limitsTitle">Mes limites</h2>
+  <header class="sheet-head"><h2 tabindex="-1" autofocus id="limitsTitle">Limites de vol</h2><button type="button" class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <form method="dialog" id="limitsForm"></form>
 </dialog>
 
 <dialog id="modelDlg">
-  <h2 tabindex="-1" autofocus>Modèle météo</h2>
+  <header class="sheet-head"><h2 tabindex="-1" autofocus>Modèle météo</h2><button type="button" class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <form method="dialog" id="modelForm"></form>
 </dialog>
 
 <dialog id="sitesDlg">
-  <h2 tabindex="-1" autofocus>Mes sites</h2>
-  <div id="home" class="home">
-    <p id="homeNow" class="home-now" hidden></p>
-    <div id="homeSearch" class="stack">
-      <label for="home-q">J'habite à</label>
-      <input id="home-q" type="search" placeholder="Ta commune, ex. Annecy" autocomplete="off" enterkeyhint="search">
-      <div id="homeResults" class="pge-results"></div>
-      <p class="hint">Pour classer tes sites du plus proche au plus loin, à vol d'oiseau. La commune choisie reste sur ce téléphone.</p>
+  <div id="listView" class="sheet-body">
+    <header class="sheet-head"><h2 tabindex="-1" autofocus id="listTitle">Mes sites</h2><button type="button" class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div id="sitesList"></div>
+    <button type="button" class="btn primary block" id="addBtn">Ajouter un site</button>
+    <div id="home" class="home">
+      <p id="homeNow" class="home-now" hidden></p>
+      <div id="homeSearch" class="stack">
+        <label for="home-q">Ma commune, pour classer les sites par distance</label>
+        <input id="home-q" type="search" placeholder="Ex. Annecy" autocomplete="off" enterkeyhint="search">
+        <div id="homeResults" class="pge-results"></div>
+      </div>
     </div>
-  </div>
-  <div id="sitesList"></div>
-  <div class="backup">
-    <p class="hint" id="backupHint"></p>
     <div class="actions start">
       <button type="button" class="btn" id="exportBtn">Exporter mes sites</button>
-      <button type="button" class="btn" id="importBtn">Importer</button>
+      <button type="button" class="btn" id="importBtn">Importer des sites</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
+    <p class="hint" id="backupHint" role="status"></p>
   </div>
-  <h3 id="siteFormTitle">Ajouter un site</h3>
-  <div id="pgeSearch" class="stack">
-    <div class="near">
-      <button type="button" class="btn block" id="pgeNear">Décos autour de moi</button>
-      <button type="button" class="btn block" id="pgeHome" hidden></button>
+  <div id="addView" hidden>
+    <header class="sheet-head">
+      <button type="button" class="icon-btn" id="siteBack" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 tabindex="-1" autofocus id="siteFormTitle">Ajouter un site</h2><button type="button" class="icon-btn" data-close aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div id="pgeSearch" class="stack sheet-body">
+      <div class="near">
+        <button type="button" class="btn primary block" id="pgeNear">Décos autour de moi</button>
+        <button type="button" class="btn block" id="pgeHome" hidden></button>
+      </div>
+      <label for="pge-q">Nom du déco</label>
+      <input id="pge-q" type="search" placeholder="Ex. Planfait, Sapenay…" autocomplete="off" enterkeyhint="search">
+      <div id="pgeResults" class="pge-results"></div>
+      <button type="button" class="btn block" id="manualBtn">Saisir un site à la main</button>
+      <p class="hint">Sites © <a href="https://www.paraglidingearth.com/" target="_blank" rel="noopener">ParaglidingEarth</a>, CC BY-SA.</p>
     </div>
-    <label for="pge-q">ou chercher un déco par son nom</label>
-    <input id="pge-q" type="search" placeholder="Ex. Planfait, Sapenay…" autocomplete="off" enterkeyhint="search">
-    <div id="pgeResults" class="pge-results"></div>
-    <p class="hint">« Ajouter » enregistre le déco tel quel ; toucher son nom remplit le formulaire pour vérifier l'altitude et le secteur avant. Les terrains de gonflage n'y sont pas, ils se saisissent à la main. Sites © <a href="https://www.paraglidingearth.com/" target="_blank" rel="noopener">ParaglidingEarth</a>, CC BY-SA.</p>
+    <form id="siteForm" class="stack" autocomplete="off" hidden>
+      <input type="hidden" name="id">
+      <label for="sf-name">Nom</label>
+      <input id="sf-name" name="name" required>
+      <label for="sf-type">Type de site</label>
+      <select id="sf-type" name="type"><option value="deco">Déco (vol)</option><option value="gonflage">Terrain de gonflage</option></select>
+      <div class="grid3">
+        <div><label for="sf-lat">Latitude</label><input id="sf-lat" name="lat" type="number" step="any" required></div>
+        <div><label for="sf-lon">Longitude</label><input id="sf-lon" name="lon" type="number" step="any" required></div>
+        <div><label for="sf-alt">Altitude (m)</label><input id="sf-alt" name="alt" type="number" required></div>
+      </div>
+      <p class="hint">Des coordonnées copiées de Google Maps se collent d'un bloc.</p>
+      <button type="button" class="btn block" id="geoBtn">Utiliser ma position</button>
+      <div class="grid2">
+        <div><label for="sf-min">Vent favorable de (°)</label><input id="sf-min" name="secMin" type="number" min="0" max="359" required></div>
+        <div><label for="sf-max">à (°)</label><input id="sf-max" name="secMax" type="number" min="0" max="359" required></div>
+      </div>
+      <p class="hint" id="secHint"></p>
+      <details id="sf-more" class="more">
+        <summary>Balise, atterro et note (facultatif)</summary>
+        <div class="grid2">
+          <div><label for="sf-net">Réseau de la balise</label><select id="sf-net" name="net"><option value="piou">Pioupiou</option><option value="ffvl">FFVL</option></select></div>
+          <div><label for="sf-beacon">Numéro de la balise</label><input id="sf-beacon" name="beacon" type="number" inputmode="numeric" min="1" step="1"></div>
+        </div>
+        <p class="hint">Le numéro est dans l'adresse de la balise : PIOU_1446 sur <a href="https://www.openwindmap.org/" target="_blank" rel="noopener">openwindmap.org</a>, idBalise=61 sur <a href="https://www.balisemeteo.com/" target="_blank" rel="noopener">balisemeteo.com</a>.</p>
+        <fieldset class="land-fields" id="sf-land">
+          <legend>Atterro</legend>
+          <p class="hint">Son vent compte dans le verdict.</p>
+          <div class="grid2">
+            <div><label for="sf-llat">Latitude</label><input id="sf-llat" name="landLat" type="number" step="any"></div>
+            <div><label for="sf-llon">Longitude</label><input id="sf-llon" name="landLon" type="number" step="any"></div>
+          </div>
+          <div class="grid2">
+            <div><label for="sf-lnet">Réseau de sa balise</label><select id="sf-lnet" name="landNet"><option value="piou">Pioupiou</option><option value="ffvl">FFVL</option></select></div>
+            <div><label for="sf-lbeacon">Numéro de sa balise</label><input id="sf-lbeacon" name="landBeacon" type="number" inputmode="numeric" min="1" step="1"></div>
+          </div>
+        </fieldset>
+        <label for="sf-note">Note (règles du site, plafond…)</label>
+        <input id="sf-note" name="note">
+      </details>
+      <div class="actions">
+        <button type="button" class="btn danger" id="siteDelete" hidden>Supprimer le site</button>
+        <button type="submit" class="btn primary" id="siteSubmit">Ajouter le site</button>
+      </div>
+    </form>
   </div>
-  <form id="siteForm" class="stack" autocomplete="off">
-    <input type="hidden" name="id">
-    <label for="sf-name">Nom</label>
-    <input id="sf-name" name="name" required placeholder="Ex. Planfait">
-    <label for="sf-type">Type de site</label>
-    <select id="sf-type" name="type"><option value="deco">Déco (vol)</option><option value="gonflage">Terrain de gonflage</option></select>
-    <div class="grid2">
-      <div><label for="sf-lat">Latitude</label><input id="sf-lat" name="lat" type="number" step="any" required></div>
-      <div><label for="sf-lon">Longitude</label><input id="sf-lon" name="lon" type="number" step="any" required></div>
-    </div>
-    <p class="hint">Des coordonnées copiées de Google Maps (« 45.7936, 4.9578 ») se collent d'un bloc dans l'un des deux champs.</p>
-    <div class="grid2">
-      <div><label for="sf-alt">Altitude (m)</label><input id="sf-alt" name="alt" type="number" required></div>
-      <div class="end"><button type="button" class="btn block" id="geoBtn">Ma position</button></div>
-    </div>
-    <div class="grid2">
-      <div><label for="sf-min">Vent favorable de (°)</label><input id="sf-min" name="secMin" type="number" min="0" max="359" required></div>
-      <div><label for="sf-max">à (°)</label><input id="sf-max" name="secMax" type="number" min="0" max="359" required></div>
-    </div>
-    <p class="hint">Direction d'où vient le vent, sens horaire : 270 = ouest. Un déco ouest se règle par exemple de 225 à 315. Pour un terrain de gonflage : les directions où le vent arrive sans passer par des haies ou des arbres.</p>
-    <div class="grid2">
-      <div><label for="sf-net">Réseau de la balise</label><select id="sf-net" name="net"><option value="piou">Pioupiou</option><option value="ffvl">FFVL</option></select></div>
-      <div><label for="sf-beacon">Numéro (facultatif)</label><input id="sf-beacon" name="beacon" type="number" inputmode="numeric" min="1" step="1"></div>
-    </div>
-    <p class="hint">Le numéro est dans l'adresse de la balise : PIOU_1446 sur <a href="https://www.openwindmap.org/" target="_blank" rel="noopener">openwindmap.org</a>, idBalise=61 sur <a href="https://www.balisemeteo.com/" target="_blank" rel="noopener">balisemeteo.com</a>. Les balises FFVL donnent la dernière mesure, sans courbe ni tendance.</p>
-    <fieldset class="land-fields" id="sf-land">
-      <legend>Atterro (facultatif)</legend>
-      <div class="grid2">
-        <div><label for="sf-llat">Latitude</label><input id="sf-llat" name="landLat" type="number" step="any"></div>
-        <div><label for="sf-llon">Longitude</label><input id="sf-llon" name="landLon" type="number" step="any"></div>
-      </div>
-      <div class="grid2">
-        <div><label for="sf-lnet">Réseau de sa balise</label><select id="sf-lnet" name="landNet"><option value="piou">Pioupiou</option><option value="ffvl">FFVL</option></select></div>
-        <div><label for="sf-lbeacon">Numéro (facultatif)</label><input id="sf-lbeacon" name="landBeacon" type="number" inputmode="numeric" min="1" step="1"></div>
-      </div>
-      <p class="hint">Avec l'atterro, le verdict tient compte du vent en bas et l'écran du site montre sa rose. Pas d'altitude à saisir : elle vient du relief.</p>
-    </fieldset>
-    <label for="sf-note">Note (règles du site, plafond…)</label>
-    <input id="sf-note" name="note">
-    <div class="actions">
-      <button type="button" class="btn" id="siteCancel">Fermer</button>
-      <button type="submit" class="btn primary" id="siteSubmit">Ajouter le site</button>
-    </div>
-  </form>
 </dialog>
 
 <script type="module" src="js/main.js"></script>

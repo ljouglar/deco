@@ -15,23 +15,35 @@ export async function load(force = false) {
   const s = site();
   if (!s) return;
   const gen = ++siteGen;
-  state.loadingSite = true; state.error = null; state.live = null; state.liveLand = null; renderChrome();
+  state.loadingSite = true; state.loadingLive = true; state.error = null;
+  if (state.days.length) renderChrome(); else render(); // rien à montrer pour ce site : l'écran d'attente
   if (!terrainsReady()) loadTerrains().then(() => { if (state.view === "site" && state.days.length) render(); }).catch(() => {});
   // L'atterro a sa balise à lui (loadLive lit son numéro dans s.land)
-  const [fc, live, liveLand] = await Promise.all([loadForecast(s, force), loadLive(s, force), loadLive(s.land, force)]);
-  if (gen !== siteGen) return;
+  const beacons = Promise.all([loadLive(s, force), loadLive(s.land, force)]);
+  // La prévision s'affiche dès qu'elle est là, sans attendre une balise lente
+  const fc = await loadForecast(s, force);
+  if (gen !== siteGen || state.view !== "site") return;
   state.error = fc.error;
   if (fc.json) ingest(fc.json, fc.at, fc.fromCache);
-  state.live = live; state.liveLand = liveLand;
   state.loadingSite = false;
+  render();
+  const [live, liveLand] = await beacons;
+  if (gen !== siteGen || state.view !== "site") return;
+  state.live = live; state.liveLand = liveLand; state.loadingLive = false;
   render();
 }
 
 export async function loadOverview(force = false) {
   const gen = ++ovGen;
-  state.view = "overview"; state.loadingOv = true; state.error = null; renderChrome();
+  state.view = "overview"; state.loadingOv = true; state.error = null;
   const sites = state.sites.slice(), ov = { rows: [], fetchedAt: Date.now(), fromCache: false };
   if (!sites.length) { state.ov = { rows: [], fetchedAt: null }; state.loadingOv = false; render(); return; }
+  // En attendant : le dernier tableau s'il couvre tous les sites (rejugé, les limites ont pu changer), sinon l'écran d'attente.
+  // Jamais l'écran du site qu'on vient de quitter, sous le titre du tableau.
+  const last = state.ov ? state.ov.rows.filter((r) => sites.includes(r.s)) : [];
+  last.forEach((r) => { r.days = r.json ? buildAll(r.json, r.s) : []; });
+  state.ov = last.length === sites.length ? { ...state.ov, rows: last } : null;
+  render();
   let error = null;
   try {
     const list = await fetchForecasts(sites, force);
@@ -54,6 +66,8 @@ export function openSite(id, date = null) {
   state.siteId = id; store.set("siteId", id);
   // Sans jour demandé, le jour se choisit à l'arrivée de la prévision (voir ingest)
   state.view = "site"; state.wantDate = date || "auto"; state.hourSel = null;
+  // Rien du site précédent ne doit rester sous le nom du nouveau, même si le réseau échoue
+  Object.assign(state, { days: [], fcJson: null, fetchedAt: null, fromCache: false, live: null, liveLand: null });
   window.scrollTo(0, 0);
   load();
 }

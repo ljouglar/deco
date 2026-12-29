@@ -77,7 +77,7 @@ Sans site enregistré, l'appli propose :
 - **Importer des sites exportés** depuis un autre téléphone.
 
 Dans les résultats, « Ajouter » enregistre le déco tout de suite ; toucher son nom
-remplit le formulaire pour vérifier l'altitude et le secteur avant d'enregistrer.
+ouvre le formulaire rempli pour vérifier l'altitude et le secteur avant d'enregistrer.
 
 ### Le tableau « Où voler ? »
 
@@ -98,9 +98,10 @@ Toucher une bande ouvre l'écran du site sur ce jour.
 ### L'écran d'un site
 
 De haut en bas : les jours, le verdict avec la rose des vents (et celle de l'atterro
-quand il est connu) et la bande du jour, dont chaque heure se touche ; puis, pour
-aujourd'hui, la balise en direct ; le détail de l'heure choisie (dont le vent selon
-chaque modèle et à l'atterro), enfin la liste des heures.
+quand il est connu) et la bande du jour, dont chaque heure se touche ; le détail de
+l'heure choisie (dont le vent selon chaque modèle et à l'atterro) ; pour aujourd'hui, la
+balise en direct ; la liste des heures ; enfin les consignes FFVL. Un terrain interdit ou
+soumis à autorisation est signalé dès le verdict.
 
 Ouvert depuis la liste des sites, l'écran montre aujourd'hui tant qu'il reste des
 heures dans ta journée (on est au déco, la balise compte), demain ensuite (on prépare
@@ -112,12 +113,12 @@ orientée sous le vent, elle se gonfle d'un anneau par tranche d'environ 5,5 km/
 
 ### Réglages
 
-- **Mes sites** : votre commune (« J'habite à »), pour classer les sites par distance
+- **Mes sites** : votre commune (« Ma commune »), pour classer les sites par distance
   et chercher les décos autour de chez vous ; ajouter, modifier, supprimer ; exporter
   et importer.
-- **Mes limites** (ou « Lim. vol » / « Lim. gonflage » depuis le tableau) : un
+- **Limites de vol** et **Limites de gonflage**, en bas d'écran : un
   niveau en un geste, puis chaque seuil à la main.
-- **Modèle météo** (« changer », en pied de page) : le modèle du verdict principal,
+- **Modèle météo** (« Changer de modèle », en pied de page) : le modèle du verdict principal,
   pour tous les sites. Les trois autres restent toujours comparés.
 
 ## Comment Déco juge les conditions
@@ -256,10 +257,10 @@ consignes ne changent pas le verdict, et ne remplacent ni le panneau du site ni 
 
 Déco n'a ni serveur ni compte, et ne collecte rien. Vos sites, notes et limites
 restent dans le stockage du navigateur ; l'appli demande qu'il ne soit pas effacé
-quand le téléphone manque de place. **Mes sites > Exporter** produit un fichier
+quand le téléphone manque de place. **Mes sites > Exporter mes sites** produit un fichier
 `deco-sites-AAAA-MM-JJ.json` à réimporter sur un autre appareil. Les seuls appels
-réseau vont vers Open-Meteo (les coordonnées de vos sites, et le nom tapé dans « J'habite
-à » pour trouver la commune) et Pioupiou. La position
+réseau vont vers Open-Meteo (les coordonnées de vos sites, et le nom tapé dans « Ma
+commune » pour trouver la commune) et Pioupiou. La position
 n'est demandée que sur action : « Décos autour de moi » la garde sur le téléphone,
 « Ma position » l'envoie à Open-Meteo pour obtenir l'altitude.
 

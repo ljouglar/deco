@@ -182,6 +182,10 @@ function liveNotes(lv, fc, s, L) {
 export function liveCard() {
   const s = site(), K = kind(s), L = limitsOf(s), lv = state.live;
   if (!hasBeacon(s)) return "";
+  if (!lv && state.loadingLive) {
+    return `<section class="live"><h2 class="kicker"><span class="pulse off"></span>En direct ${K.here}<span class="age">mesure en cours…</span></h2>
+      <div class="cmp"><span class="skel"></span><span class="skel"></span></div></section>`;
+  }
   if (!lv || lv.failed) {
     return `<section class="live"><h2 class="kicker"><span class="pulse off"></span>En direct ${K.here}<span class="age">balise injoignable</span></h2>
       <p class="stale">Aucune mesure reçue de la balise n° ${esc(s.piou || s.ffvl)}. Vérifie ta connexion, ou le numéro dans « Mes sites ».</p></section>`;
@@ -194,12 +198,12 @@ export function liveCard() {
 
   if (!fresh) {
     return `<section class="live">${head(true)}
-      <p class="stale">La balise n'a rien envoyé depuis ${esc(ago(age).replace(/^il y a /, ""))} : pas de comparaison possible avec la prévision.${lv.on === false ? " Elle est signalée hors service." : ""}</p></section>`;
+      <p class="stale">La balise n'a rien envoyé depuis ${esc(ago(age).replace(/^il y a /, ""))}.${lv.on === false ? " Elle est signalée hors service." : ""}</p></section>`;
   }
 
   // Sous 3 km/h la girouette tourne au hasard : on n'affiche ni flèche ni direction
   const dirKnown = lv.wd != null && lv.ws >= 3;
-  const meas = `<div class="col meas"><span class="lbl">Mesuré maintenant</span>
+  const meas = `<div class="col meas"><span class="lbl">Mesuré</span>
       <span class="val">${dirKnown ? arrowSvg(lv.wd) : ""}<span>${r0(lv.ws)} km/h${dirKnown ? ` ${cardinal(lv.wd)}` : ""}</span></span>
       <small>rafales ${r0(lv.wg)} km/h</small></div>`;
   const pred = fc

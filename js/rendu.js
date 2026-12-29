@@ -4,16 +4,13 @@ import { FORECAST_DAYS, kind, KINDS, MODEL_SHORT, MODELS } from "./config.js";
 import { byHome, homeKm, limitsOf, site, state } from "./etat.js";
 import { hhmm, inPlay } from "./regles.js";
 import { liveCard, PIOU_STALE } from "./balise.js";
-import { terrainCard } from "./terrains.js";
+import { terrainBans, terrainCard } from "./terrains.js";
 import { flyWelcome } from "./vol.js";
 
 const DAY_SHORT = ["Di", "Lu", "Ma", "Me", "Je", "Ve", "Sa"];
 
-// Petite voile, pour marquer le type de site au-dessus du verdict
 // Voile miniature aux couleurs de l'en-tête, à côté d'un créneau favorable
 const MINI_WING = `<svg viewBox="0 0 26 22" aria-hidden="true"><path class="m" d="M1 9 Q13 -3 25 9 L23 11 Q13 2 3 11 Z"/><path class="y" d="M9 4.2 Q13 3 17 4.2 L16.4 6.5 Q13 5.6 9.6 6.5 Z"/><path stroke="currentColor" stroke-width=".8" fill="none" d="M3 11 L13 20 L23 11 M9.6 6.5 L13 20 L16.4 6.5"/></svg>`;
-
-const WING_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10 Q12 2 22 10"/><path d="M2 10 L12 21 L22 10 M8 7.2 L12 21 L16 7.2"/></svg>`;
 
 // Manche à air vue du dessus, l'embouchure au mât, la queue sous le vent. Comme les vraies, cinq anneaux :
 // chacun se gonfle par tranche d'environ 5,5 km/h (3 nœuds), toute droite vers 28 km/h.
@@ -61,10 +58,11 @@ export function renderChrome() {
   const has = (k) => state.sites.some((x) => kind(x) === k);
   $("backBtn").hidden = ov;
   $("siteName").textContent = ov ? "Où voler ?" : s ? s.name : "Aucun site";
-  $("siteMeta").textContent = ov ? (state.sites.length ? `${state.sites.length} site${state.sites.length > 1 ? "s" : ""}, aujourd'hui à J+${FORECAST_DAYS - 1}` : "Aucun site pour l'instant")
+  $("siteMeta").textContent = ov ? (state.sites.length ? `${state.sites.length} site${state.sites.length > 1 ? "s" : ""}` : "Aucun site pour l'instant")
     : s ? `${kind(s).label} ${s.alt} m, vent favorable ${cardinal(s.secMin)} à ${cardinal(s.secMax)}` : "";
   $("siteBtn").setAttribute("aria-label", ov ? "Mes sites" : "Changer de site");
   $("limitsBtn").hidden = ov;
+  if (s) $("limitsBtn").textContent = kind(s).limitsShort;
   $("limitsVolBtn").hidden = !ov || !has(KINDS.deco);
   $("limitsGBtn").hidden = !ov || !has(KINDS.gonflage);
   $("refreshBtn").classList.toggle("spin", ov ? state.loadingOv : state.loadingSite);
@@ -75,7 +73,7 @@ const mdot = (level) => `<i class="md ${level == null ? "none" : `l${level}`}"><
 
 const modelDots = (d) => (d.models ? `<span class="mdots" aria-hidden="true">${d.models.map((x) => mdot(x.level)).join("")}</span>` : "");
 
-const agreeText = (d) => (!d.agree || d.agree.n < 2 ? "" : d.agree.same ? `Les ${d.agree.n} modèles sont d'accord.` : "Les modèles divergent : à confirmer.");
+const agreeText = (d) => (!d.agree || d.agree.n < 2 ? "" : d.agree.same ? `Les ${d.agree.n} modèles sont d'accord.` : "Modèles en désaccord : à confirmer.");
 
 // Bande horaire : une case par heure de la journée (tes heures de début et de fin), teinte selon le verdict.
 // La clarté porte le verdict (favorable foncé, à surveiller hachuré, défavorable pâle) : lisible sans les couleurs.
@@ -112,6 +110,27 @@ function dayLabel(date) {
 const bannerHtml = (fromCache) => (state.error
   ? `<div class="banner">${esc(state.error)}${fromCache ? " Affichage des dernières prévisions enregistrées." : " Vérifie ta connexion puis actualise."}</div>` : "");
 
+// Écrans d'attente : la mise en page définitive, avec tout ce qu'on sait déjà (sites, jours, heures, secteur)
+const WAIT = `<p class="sr-only" role="status">Chargement des prévisions…</p>`;
+const bone = (cls = "") => `<span class="skel ${cls}"></span>`;
+function nextDates() {
+  const t0 = Date.parse(`${parisParts(Date.now()).date}T12:00Z`);
+  return Array.from({ length: FORECAST_DAYS }, (_, i) => new Date(t0 + i * 86400000).toISOString().slice(0, 10));
+}
+
+function siteWait(s, L) {
+  const rose = (sec, label) => `<figure class="rose">${dialSvg(sec, null, null, label)}<figcaption><b>${label}</b></figcaption></figure>`;
+  $("days").innerHTML = nextDates().map((d) => { const l = dayLabel(d);
+    return `<span class="day"><span class="d1">${l.short}</span> <span class="d2">${l.num}</span>${bone("band")}</span>`; }).join("");
+  $("main").innerHTML = `${WAIT}<section class="verdict lnull" aria-hidden="true">
+      <div class="vhead"><div>${bone("title")}${bone("line")}</div>${s.land ? "" : `<div class="rose">${dialSvg(s, null, null, "Déco")}</div>`}</div>
+      ${s.land ? `<div class="roses">${rose(s, "Déco")}${rose(null, "Atterro")}</div>` : ""}
+      <div class="dayband">${bandSlots({ hours: [] }, L).map((x) => `<span><span>${x.hour}</span></span>`).join("")}</div>
+      ${bone("line")}
+    </section>
+    <section class="detail" aria-hidden="true">${bone("line")}${bone("block")}</section>`;
+}
+
 let unfolded = false;
 
 function renderOverview() {
@@ -119,7 +138,6 @@ function renderOverview() {
   $("app").classList.remove("first");
   $("days").innerHTML = "";
   $("banner").innerHTML = bannerHtml(ov && ov.fromCache);
-  if (!ov) { $("main").innerHTML = `<p class="empty">Chargement des prévisions…</p>`; renderStatus(); return; }
   if (!state.sites.length) {
     $("main").innerHTML = welcomeHtml(); $("app").classList.add("first");
     flyWelcome($("main").querySelector(".welcome-sky .wing"));
@@ -127,26 +145,28 @@ function renderOverview() {
   }
 
   // Colonnes : les dates connues d'au moins un site (Météo-France s'arrête plus tôt que les autres)
-  const dates = [...new Set(ov.rows.flatMap((r) => r.days.map((d) => d.date)))].sort().slice(0, FORECAST_DAYS);
+  const known = ov ? [...new Set(ov.rows.flatMap((r) => r.days.map((d) => d.date)))].sort().slice(0, FORECAST_DAYS) : [];
+  const waiting = !known.length && state.loadingOv;
+  const dates = waiting ? nextDates() : known, all = waiting ? state.sites.map((s) => ({ s, days: [] })) : ov ? ov.rows : [];
   if (!dates.length) { $("main").innerHTML = `<p class="empty">Aucune prévision pour l'instant. Actualise pour charger les données.</p>`; renderStatus(); return; }
   // Au-delà de J+2, la colonne le dit en toutes lettres plutôt que d'affadir ses bandes (le vert pâlirait)
   const head = dates.map((date) => { const l = dayLabel(date); return `<div class="hd">${l.short} <small>${l.num}</small><em>${dayOffset(date) >= 3 ? "tendance" : ""}</em></div>`; }).join("");
 
   const groups = [KINDS.deco, KINDS.gonflage].map((K) => {
-    const rows = byHome(ov.rows.filter((r) => kind(r.s) === K), (r) => r.s);
+    const rows = byHome(all.filter((r) => kind(r.s) === K), (r) => r.s);
     if (!rows.length) return "";
     return `<h2 class="grp">${K.kicker}</h2>` + rows.map((r) =>
       `<button class="nm" data-ov-site="${esc(r.s.id)}"><b>${esc(r.s.name)}</b> <small>${r.s.alt} m${state.home ? ` · ${kmText(homeKm(r.s))}` : ""}</small></button>`
-      + dates.map((date) => overviewCell(r, date)).join("")).join("");
+      + dates.map((date) => (waiting ? `<span class="c" aria-hidden="true">${bone("band")}<span class="win"></span></span>` : overviewCell(r, date))).join("")).join("");
   }).join("");
 
-  $("main").innerHTML = `<div class="ov">${head}${groups}</div>
+  $("main").innerHTML = `${waiting ? WAIT : ""}<div class="ov">${head}${groups}</div>
     <div class="ov-legend">
       <p class="keys"><span><i class="sw l0"></i>Favorable</span><span><i class="sw l1"></i>À surveiller</span><span><i class="sw l2"></i>Défavorable</span><span><i class="sw split"></i>Modèles en désaccord</span></p>
-      <p>Chaque bande, c'est ta journée heure par heure, de ta première à ta dernière heure de vol. Au-delà de J+2, c'est une tendance, à reconfirmer la veille. Touche une bande pour le détail.</p>
+      <p>Une bande : ta journée, heure par heure. Touche-la pour le détail.</p>
     </div>`;
   // Au premier tableau de l'ouverture, les bandes se déplient comme la journée qui se déroule ; ensuite plus d'animation
-  if (!unfolded) { unfolded = true; $("main").classList.add("unfold"); setTimeout(() => $("main").classList.remove("unfold"), 2000); }
+  if (!unfolded && !waiting) { unfolded = true; $("main").classList.add("unfold"); setTimeout(() => $("main").classList.remove("unfold"), 2000); }
   // Le nombre de colonnes passe par le CSSOM : la politique de sécurité interdit les styles écrits dans le HTML
   $("main").querySelector(".ov").style.setProperty("--n", dates.length);
   renderStatus();
@@ -172,27 +192,28 @@ const welcomeHtml = () => `<div class="welcome-sky" aria-hidden="true"><div clas
     <button class="btn" data-start="search">Chercher un déco par son nom</button>
     <button class="btn" data-start="manual">Saisir un site à la main</button>
     <button class="btn" data-start="import">Importer des sites exportés</button>
-    <p class="hint">Les terrains de gonflage ne sont pas dans la liste des décos : saisis-les à la main, type « Terrain de gonflage ».</p>
   </section>`;
 
 export function render() {
   renderChrome();
   if (state.view === "overview") { renderOverview(); return; }
   const s = site(), K = kind(s), L = limitsOf(s);
+  $("app").classList.remove("first");
+  if (!state.days.length && state.loadingSite) { $("banner").innerHTML = ""; siteWait(s, L); renderStatus(); return; }
   renderTabs(L);
   $("banner").innerHTML = bannerHtml(state.fromCache);
 
   const day = state.days[state.dayIdx];
-  if (!day) { $("main").innerHTML = `<p class="empty">Aucune prévision pour l'instant. Actualise pour charger les données.</p>`; renderStatus(); return; }
+  if (!day) { $("main").innerHTML = `<p class="empty">Aucune prévision enregistrée pour ce site.</p>`; renderStatus(); return; }
   if (state.hourSel == null) {
     // Le milieu du créneau ; aujourd'hui sans créneau, l'heure en cours plutôt que 13 h déjà passé
     const v = day.verdict, nowH = dayOffset(day.date) === 0 ? parisParts(Date.now()).hour : null;
     state.hourSel = v.win ? Math.round((v.win.from + v.win.to) / 2) : nowH != null && nowH >= 7 && nowH <= 20 ? nowH : 13;
   }
   const sel = day.hours.find((h) => h.hour === state.hourSel) || day.hours[0];
-  // La balise dit ce qui se passe maintenant : elle n'a sa place qu'aujourd'hui, juste sous le verdict
+  // La balise dit ce qui se passe maintenant : elle n'a sa place qu'aujourd'hui, sous le détail de l'heure
   const live = dayOffset(day.date) === 0 ? liveCard() : "";
-  $("main").innerHTML = verdictHtml(s, K, L, day, sel) + (live ? `<div id="live">${live}</div>` : "") + terrainCard() + detailHtml(s, K, sel) + hoursHtml(K, L, day, sel);
+  $("main").innerHTML = verdictHtml(s, K, L, day, sel) + detailHtml(s, K, sel) + (live ? `<div id="live">${live}</div>` : "") + hoursHtml(K, L, day, sel) + terrainCard();
   renderStatus();
 }
 
@@ -206,9 +227,9 @@ function renderTabs(L) {
 
 function verdictHtml(s, K, L, day, sel) {
   const v = day.verdict, off = dayOffset(day.date);
-  const winTxt = v.level == null ? "Plus d'heure à juger aujourd'hui"
+  const winTxt = v.level == null ? "Regarde demain"
     : v.win ? (v.win.from === v.win.to ? `Créneau vers ${v.win.from} h` : `Créneau ${v.win.from} h – ${v.win.to + 1} h`) : "Pas de créneau favorable";
-  const why = v.level == null ? "Les heures de ta journée sont passées : regarde demain."
+  const why = v.level == null ? ""
     : v.level === 0 ? (v.top.length ? `Hors créneau : ${v.top.join(", ")}.` : "Conditions dans tes limites sur la journée.")
     : (v.top.length ? `${cap(v.top.join(", "))}.` : "");
   const last = day.hours[day.hours.length - 1].hour;
@@ -228,24 +249,24 @@ function verdictHtml(s, K, L, day, sel) {
   const fresh = (lv) => (lv && !lv.failed && lv.wd != null && lv.ws >= 3 && Date.now() - (lv.date || lv.at) <= PIOU_STALE && off === 0 ? lv : null);
   const dialLive = fresh(state.live), landLive = fresh(state.liveLand);
   const decoRose = dialSvg(s, sel, dialLive, "Secteur favorable du déco, et manche à air orientée et gonflée selon le vent prévu");
-  const legend = `<div class="dial-legend"><span><i class="sock"></i>manche à ${sel.hour} h</span> <span><i class="alt"></i>1500 m</span>${dialLive || landLive ? ` <span><i class="bal"></i>balise</span>` : ""}</div>`;
+  const legend = `<div class="dial-legend"><span><i class="sock"></i>vent prévu à ${sel.hour} h</span> <span><i class="alt"></i>vers 1500 m</span>${dialLive || landLive ? ` <span><i class="bal"></i>balise</span>` : ""}</div>`;
   // Atterro connu : deux roses côte à côte, sous le verdict ; sinon la rose du déco à droite du verdict
   const landAlt = state.fcJson && state.fcJson.land && state.fcJson.land.elevation;
   const roses = s.land ? `<div class="roses">
       <figure class="rose">${decoRose}<figcaption><b>Déco</b> ${s.alt} m</figcaption></figure>
       <figure class="rose land">${dialSvg(null, sel.land, landLive, "Atterro : manche à air orientée et gonflée selon le vent prévu")}
-        <figcaption><b>Atterro</b>${landAlt != null ? ` ${Math.round(landAlt)} m` : ""}${sel.land && sel.land.ws != null ? `<br>${r0(sel.land.ws)} km/h ${cardinal(sel.land.wd)}, raf. ${r0(sel.land.wg)}` : "<br>pas de prévision"}</figcaption></figure>
+        <figcaption><b>Atterro</b>${landAlt != null ? ` ${Math.round(landAlt)} m` : ""}${sel.land && sel.land.ws != null ? "" : "<br>pas de prévision"}</figcaption></figure>
     </div>${legend}` : "";
   return `<section class="verdict l${v.level}" aria-live="polite">
       <div class="vhead">
         <div>
-          <p class="kind">${WING_SVG}${K.kicker}</p>
           <h1>${v.title}</h1>
           <p class="window">${winTxt}</p>
           ${day.sunset != null ? `<p class="sun">Coucher du soleil ${hhmm(day.sunset)}</p>` : ""}
         </div>
         ${s.land ? "" : `<div class="rose">${decoRose}${legend}</div>`}
       </div>
+      ${terrainBans(s).map((b) => `<p class="ban l${b.l}">${esc(b.msg)}</p>`).join("")}
       ${roses}
       ${band}
       ${why ? `<p class="why">${esc(why)}</p>` : ""}
@@ -263,7 +284,9 @@ function detailHtml(s, K, sel) {
     : fact("Base nuages", ev.base != null ? `${Math.round(ev.base / 50) * 50} m` : "–")
       + fact("Plafond thermique", sel.blh != null ? `${Math.round((s.alt + sel.blh) / 100) * 100} m` : "–");
   const ens = sel.ens
-    ? `<p class="ens">Vent / rafales à ${sel.hour} h selon les modèles : ${sel.ens.map((x) => `${esc(MODEL_SHORT[x.m])} ${x.ws == null ? "–" : `${r0(x.ws)} / ${r0(x.wg)}`}`).join(" · ")} km/h</p>` : "";
+    ? `<p class="ens">Vent / rafales par modèle : ${sel.ens.map((x) => `${esc(MODEL_SHORT[x.m])} ${x.ws == null ? "–" : `${r0(x.ws)} / ${r0(x.wg)}`}`).join(" · ")} km/h</p>` : "";
+  // Le vent d'atterro sans alerte est déjà dans le tableau de valeurs, juste au-dessus
+  const reasons = ev.reasons.filter((r) => r.l > 0 || !r.msg.startsWith("Atterro :")).sort((a, b) => b.l - a.l);
   return `<section class="detail">
       <h2>${sel.hour} h</h2>
       <dl class="facts">
@@ -272,7 +295,7 @@ function detailHtml(s, K, sel) {
         ${sel.land && sel.land.ws != null ? fact("Vent à l'atterro", `${r0(sel.land.ws)} km/h ${cardinal(sel.land.wd)}`) + fact("Rafales atterro", `${r0(sel.land.wg)} km/h`) : ""}
       </dl>
       ${ens}
-      <ul class="reasons">${reasonsHtml(ev.reasons.slice().sort((a, b) => b.l - a.l))}</ul>
+      <ul class="reasons">${reasonsHtml(reasons)}</ul>
       ${s.note ? `<p class="site-note">${esc(s.note)}</p>` : ""}
     </section>`;
 }
@@ -301,7 +324,8 @@ function renderStatus() {
   const ov = state.view === "overview", at = ov ? state.ov && state.ov.fetchedAt : state.fetchedAt;
   const t = at ? new Date(at).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : null;
   $("status").innerHTML = `
-    <p>Données <a href="https://open-meteo.com/">Open-Meteo</a>${t ? `, mises à jour ${t}` : ""}. Verdict principal : modèle ${esc(MODELS[state.limits.model] || state.limits.model)} <button type="button" class="link" data-model>changer</button>. Vent en km/h, flèches dans le sens où souffle le vent.</p>
+    <p>Données <a href="https://open-meteo.com/">Open-Meteo</a>${t ? `, mises à jour ${t}` : ""}. Verdict principal : modèle ${esc(MODELS[state.limits.model] || state.limits.model)}. <button type="button" class="link" data-model>Changer de modèle</button></p>
+    <p>Vent en km/h, flèches dans le sens où souffle le vent.</p>
     ${!ov ? beaconCredits(site()) : ""}
     <p>Aide à la préparation : la décision se prend ${ov ? "sur place" : kind(site()).here}, avec la balise et la manche à air sous les yeux.</p>`;
 }

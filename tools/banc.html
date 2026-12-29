@@ -117,6 +117,8 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
     return;
   }
 
+  const supprimer = (id) => { D.querySelector(`#sitesList [data-edit="${id}"]`).click(); D.getElementById("siteDelete").click(); };
+
   if (step === "parcours") {
     try {
       check(t(".ov .nm b").length === 6, "tableau", t(".ov .nm b").join(", "));
@@ -153,6 +155,17 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
       check(deco.state.days[deco.state.dayIdx].date === day(1), "à 20 h, il s'ouvre sur demain", t('.day[aria-selected="true"] .d1').join());
       W.Date.now = () => midi;
       D.getElementById("backBtn").click(); await wait(800);
+      // Changer de site sans réseau ni cache : rien de l'ancien site ne doit rester sous le nom du nouveau
+      deco.openSite("sapenay"); await wait(800);
+      const gardee = localStorage.getItem("fcm:marennes:best_match"); localStorage.removeItem("fcm:marennes:best_match"); W.__lent = true;
+      deco.openSite("marennes"); await wait(500);
+      check(t("#siteName")[0] === "Marennes" && !D.querySelector(".verdict h1") && !D.querySelector(".facts") && D.querySelectorAll(".skel").length > 0, "réseau lent : écran d'attente, sans le verdict du site précédent");
+      await wait(13000);
+      check(!D.querySelector(".verdict") && t(".banner").join().includes("Réseau trop lent"), "échec : toujours rien du site précédent", t("#main").join());
+      W.__lent = false; if (gardee) localStorage.setItem("fcm:marennes:best_match", gardee);
+      deco.openSite("sapenay"); D.getElementById("backBtn").click();
+      check(t("#siteName")[0] === "Où voler ?" && !D.querySelector(".verdict") && t(".ov .nm b").length === 6, "retour : le tableau s'affiche tout de suite");
+      await wait(800);
       // Balise FFVL : la balise morte de Saint-Hilaire est remplacée ; dernière mesure seule, sans courbe
       const sth = deco.state.sites.find((s) => s.id === "sthilaire");
       check(sth.ffvl === 61 && !sth.piou && JSON.parse(localStorage.getItem("sites")).find((s) => s.id === "sthilaire").ffvl === 61, "Saint-Hilaire passe sur la balise FFVL");
@@ -166,7 +179,7 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
       for (let i = 0; i < 100 && !D.querySelector(".terrain"); i++) await new Promise((ok) => setTimeout(ok, 50));
       deco.openSite("sapenay"); await wait(800);
       const noms = t('.terrain [data-terrain^="site:"] b');
-      check(noms.length === 2 && noms.join().includes("SAPENAY NORD") && t('.terrain [data-terrain^="land:"] b').join().includes("CHINDRIEUX"), "le pilote choisit le terrain du déco et de l'atterro", noms.join(" / "));
+      check(noms.length >= 2 && noms.join().includes("SAPENAY NORD") && t('.terrain [data-terrain^="land:"] b').join().includes("CHINDRIEUX"), "le pilote choisit le terrain du déco et de l'atterro", noms.join(" / "));
       D.querySelector('[data-terrain="site:13086"]').click(); await wait(100);
       const sap = () => JSON.parse(localStorage.getItem("sites")).find((s) => s.id === "sapenay");
       check(sap().terrain === 13086 && t(".terrain h3")[0] === "Déco : SAPENAY NORD - PEILLAT DUCRET" && t(".terrain .facts-line")[0].includes("IPPI 3"), "terrain associé", t(".terrain .facts-line").join(" / "));
@@ -176,7 +189,7 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
       D.querySelector(".hour[data-hour='15']").click();
       check(regles().open, "les consignes dépliées restent ouvertes");
       D.querySelector('[data-terrain="land:0"]').click(); await wait(100);
-      check(sap().land.terrain === 0 && t('.terrain [data-terrain-change="land"]')[0] === "choisir", "« aucun de ceux-là » pour l'atterro");
+      check(sap().land.terrain === 0 && t('.terrain [data-terrain-change="land"]')[0] === "Choisir un terrain", "« aucun de ceux-là » pour l'atterro");
       D.querySelector('[data-terrain-change="land"]').click(); await wait(100);
       check(sap().land.terrain === undefined && t('.terrain [data-terrain^="land:"] b').length > 0, "rechoisir l'atterro");
       D.querySelector('[data-terrain="land:1203"]').click(); await wait(100);
@@ -189,7 +202,7 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
       const hq = D.getElementById("home-q"); hq.value = "grenoble"; hq.dispatchEvent(new Event("input")); await wait(800);
       check(t("#homeResults .pge-pick small").join(" / ") === "Isère / Québec, Canada", "recherche de commune", t("#homeResults .pge-pick").join(" / "));
       D.querySelector('#homeResults [data-home="0"]').click(); await wait(300);
-      check(t("#homeNow span")[0] === "Chez toi : Grenoble Isère" && D.getElementById("homeSearch").hidden && JSON.parse(localStorage.getItem("home")).name === "Grenoble", "commune enregistrée", t("#homeNow span").join());
+      check(t("#homeNow span")[0] === "Ma commune : Grenoble Isère" && D.getElementById("homeSearch").hidden && JSON.parse(localStorage.getItem("home")).name === "Grenoble", "commune enregistrée", t("#homeNow span").join());
       check(t("#sitesList .info b").slice(0, 3).join() === "Saint-Hilaire,Aiguebelette,Sapenay", "liste classée par distance", t("#sitesList .info small").join(" / "));
       check(t("#pgeHome")[0] === "Autour de Grenoble", "décos autour de chez moi", t("#pgeHome").join());
       // Coordonnées collées d'un bloc, comme depuis Google Maps : les deux champs et l'altitude se remplissent
@@ -221,7 +234,7 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
       check(crolles.ffvl === 61 && !crolles.piou, "balise FFVL la plus proche trouvée", `piou ${crolles.piou}, ffvl ${crolles.ffvl}`);
       q.value = "aurel"; q.dispatchEvent(new Event("input")); await wait(500);
       check(t("#pgeResults .pge-ban").join().includes("terrain interdit (FFVL)"), "un déco interdit par la FFVL est signalé", t("#pgeResults .pge-pick").join(" / "));
-      W.confirm = () => true; D.querySelector(`#sitesList [data-del="${crolles.id}"]`).click(); await wait(300);
+      W.confirm = () => true; supprimer(crolles.id); await wait(300);
       if (!D.getElementById("sitesDlg").open) D.getElementById("sitesBtn").click();
       D.querySelector('#sitesList [data-edit="sthilaire"]').click(); await wait(300);
       const fb = (k) => D.getElementById("siteForm").elements.namedItem(k).value;
@@ -235,14 +248,16 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
       check(fv("name") === "Sapenay (pass)" && fv("secMin") === "248" && fv("secMax") === "292", "formulaire rempli", `${fv("name")} ${fv("secMin")}–${fv("secMax")}`);
       D.getElementById("siteSubmit").click(); await wait(800);
       check(t(".ov .nm b").length === 8, "ajout par le formulaire", t(".ov .nm b").join(", "));
-      f.style.height = "800px"; // hauteur d'un téléphone : le formulaire est sous la liste, hors de la feuille visible
+      f.style.height = "800px"; // hauteur d'un téléphone
       D.getElementById("sitesBtn").click(); D.querySelector('#sitesList [data-edit="marennes"]').click(); await wait(1500);
       check(D.getElementById("sf-type").value === "gonflage" && D.getElementById("pgeSearch").hidden, "modifier un terrain");
       const sheet = D.getElementById("sitesDlg"), dlg = sheet.getBoundingClientRect(), titre = D.getElementById("siteFormTitle").getBoundingClientRect();
-      check(sheet.scrollTop > 0 && titre.top >= dlg.top && titre.bottom <= dlg.bottom, "« Modifier » descend jusqu'au formulaire",
+      const envoi = D.getElementById("siteSubmit").getBoundingClientRect();
+      check(D.getElementById("listView").hidden && !D.getElementById("siteForm").hidden && titre.top >= dlg.top && envoi.height > 0 && envoi.bottom <= dlg.bottom, "« Modifier » remplace la liste, titre et enregistrement visibles",
         `${t("#siteFormTitle")} à ${Math.round(titre.top - dlg.top)} px du haut de la feuille, défilement ${Math.round(sheet.scrollTop)} px`);
       f.style.height = "";
-      D.getElementById("siteCancel").click();
+      D.querySelector("#addView [data-close]").click();
+      check(!sheet.open, "fermer la feuille depuis son en-tête");
       // Sauvegarde : on intercepte le fichier exporté pour le réimporter après tout avoir supprimé
       let exported = null;
       W.URL.createObjectURL = (blob) => { exported = blob; return "blob:banc"; };
@@ -252,7 +267,7 @@ const check = (ok, name, detail = "") => lines.push(`${ok ? "OK" : "KO"} ${name}
       check(saved && saved.sites.length === 8 && saved.limits && saved.limitsG && saved.home && saved.home.name === "Grenoble" && saved.sites.find((s) => s.id === "sthilaire").ffvl === 61 && saved.sites.find((s) => s.id === "sapenay").land.terrain === 1203, "exporter mes sites", saved ? `${saved.sites.length} sites, ${t("#backupHint")}` : "rien");
       D.getElementById("sitesDlg").close();
       W.confirm = () => true; D.getElementById("sitesBtn").click();
-      for (const id of deco.state.sites.map((s) => s.id)) { D.querySelector(`#sitesList [data-del="${id}"]`).click(); await wait(150); }
+      for (const id of deco.state.sites.map((s) => s.id)) { supprimer(id); await wait(150); }
       await wait(500); D.getElementById("sitesDlg").close();
       check(t(".welcome h2")[0] === "Bienvenue" && localStorage.getItem("sites") === "[]", "tout supprimer ramène à l'accueil");
       // La lecture du fichier prend du vrai temps, alors que les attentes du banc sont en temps virtuel :

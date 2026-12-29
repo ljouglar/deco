@@ -39,7 +39,19 @@ const nearby = (s, at, part) => loaded.rows.filter((t) => wanted(t, s, part))
 
 // Ce qui est ouvert le reste quand l'écran se redessine (nouvelle mesure, autre heure)
 const opened = new Set();
+const pickNote = (part, s) => `${part}:pick:${s.id}`;
+export const openPicks = (part, s) => opened.add(pickNote(part, s));
+export const closePicks = (part, s) => opened.delete(pickNote(part, s));
 export function noteToggled(d) { if (d.open) opened.add(d.dataset.note); else opened.delete(d.dataset.note); }
+
+// Ce que la FFVL dit du statut des terrains choisis : repris dans le verdict, les consignes étant en bas de l'écran
+export function terrainBans(s) {
+  if (!s || !loaded) return [];
+  return [["Déco", s], ["Atterro", s.land]].map(([who, at]) => {
+    const t = at && at.terrain && loaded.rows.find((x) => x.id === at.terrain);
+    return t && FORBID[t.status] ? { l: isBanned(t) ? 2 : 1, msg: `${kind(s) === KINDS.gonflage ? "Terrain" : who} (FFVL) : ${FORBID[t.status].toLowerCase()}` } : null;
+  }).filter(Boolean);
+}
 
 const clean = (text) => esc(text.replace(/\r/g, "").replace(/•\t/g, "• "));
 function note(part, key, title, text) {
@@ -56,27 +68,29 @@ function linked(part, who, t) {
     ${FORBID[t.status] ? `<p class="ban l${isBanned(t) ? 2 : 1}">${FORBID[t.status]}</p>` : ""}
     ${facts.length ? `<p class="facts-line">${esc(facts.join(" · "))}</p>` : ""}
     ${body || `<p class="facts-line">Aucune consigne publiée.</p>`}
-    <p class="terrain-foot"><a href="https://www.spotair.mobi/?lat=${t.lat}&amp;lng=${t.lon}&amp;zoom=15" target="_blank" rel="noopener">Voir sur SpotAiR</a> <button type="button" class="link" data-terrain-change="${part}">changer</button></p>
+    <p class="terrain-foot"><a href="https://www.spotair.mobi/?lat=${t.lat}&amp;lng=${t.lon}&amp;zoom=15" target="_blank" rel="noopener">Voir sur SpotAiR</a> <button type="button" class="link" data-terrain-change="${part}">Changer de terrain</button></p>
   </div>`;
 }
 
-function chooser(part, who, picks) {
-  return `<div class="terrain-part">
-    <h3>${who} : quel terrain ?</h3>
+// Replié : une ligne par choix à faire, qui signale quand même un terrain interdit
+function chooser(part, who, picks, s) {
+  const id = pickNote(part, s), banned = picks.filter(({ t }) => isBanned(t)).length;
+  return `<div class="terrain-part"><details data-note="${esc(id)}"${opened.has(id) ? " open" : ""}>
+    <summary>${who} : choisir le terrain${banned ? ` <em>(${banned} interdit${banned > 1 ? "s" : ""} à proximité)</em>` : ""}</summary>
     <div class="terrain-picks">${picks.map(({ t, d }) => `<button type="button" class="terrain-pick" data-terrain="${part}:${t.id}"><b>${esc(t.name)}</b>
       <small>${esc(t.fn.replace(/;/g, ", "))}${t.fn ? " · " : ""}${d.toFixed(1).replace(".", ",")} km${t.wind ? ` · vents ${esc(t.wind.replace(/;/g, ", "))}` : ""}${FORBID[t.status] ? ` · <em>${FORBID[t.status].toLowerCase()}</em>` : ""}</small></button>`).join("")}</div>
-    <button type="button" class="link" data-terrain="${part}:0">Aucun de ceux-là</button>
-  </div>`;
+    <button type="button" class="link" data-terrain="${part}:0">Aucun de ces terrains</button>
+  </details></div>`;
 }
 
 function partHtml(s, part, who, at) {
   if (at.terrain === 0) {
-    return nearby(s, at, part).length ? `<div class="terrain-part"><p class="facts-line">${who} : pas de terrain associé. <button type="button" class="link" data-terrain-change="${part}">choisir</button></p></div>` : "";
+    return nearby(s, at, part).length ? `<div class="terrain-part"><p class="facts-line">${who} : pas de terrain associé. <button type="button" class="link" data-terrain-change="${part}">Choisir un terrain</button></p></div>` : "";
   }
   const t = at.terrain && loaded.rows.find((x) => x.id === at.terrain);
   if (t) return linked(part, who, t);
   const picks = nearby(s, at, part);
-  return picks.length ? chooser(part, who, picks) : "";
+  return picks.length ? chooser(part, who, picks, s) : "";
 }
 
 export function terrainCard() {
@@ -86,5 +100,5 @@ export function terrainCard() {
   if (!parts) return "";
   const date = new Date(loaded.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   return `<section class="terrain"><h2 class="kicker">Consignes FFVL</h2>${parts}
-    <p class="terrain-src">Source FFVL sur <a href="https://www.data.gouv.fr/organizations/federation-francaise-de-vol-libre/datasets">data.gouv.fr</a>, Licence Ouverte, dernière évolution le ${date}. Vérifie sur place : panneau du site, club ou école.</p></section>`;
+    <p class="terrain-src">Source FFVL sur <a href="https://www.data.gouv.fr/organizations/federation-francaise-de-vol-libre/datasets">data.gouv.fr</a>, Licence Ouverte, ${date}. Vérifie sur place : panneau du site, club ou école.</p></section>`;
 }

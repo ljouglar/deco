@@ -78,18 +78,18 @@ const LIMIT_FIELDS = [
   ["capeWarn", "Instabilité : vigilance", "CAPE, J/kg"],
   ["capeStop", "Instabilité : orage", "CAPE, J/kg"],
   ["minBase", "Base des nuages mini", "m au-dessus du déco"],
-  ["maxWindLand", "Vent moyen max à l'atterro", "km/h, pour les sites dont l'atterro est connu"],
+  ["maxWindLand", "Vent moyen max à l'atterro", "km/h"],
   ["maxGustLand", "Rafales max à l'atterro", "km/h"],
   ["startHour", "Début de journée", "heure"],
   ["endHour", "Fin de journée", "heure"]
 ];
 
 const LIMIT_FIELDS_G = [
-  ["minWind", "Vent moyen mini", "en dessous, face voile difficile, km/h"],
+  ["minWind", "Vent moyen mini", "km/h"],
   ["maxWind", "Vent moyen max", "au sol, km/h"],
   ["maxGust", "Rafales max", "km/h"],
   ["maxGustDelta", "Écart rafales / vent", "irrégularité tolérée, km/h"],
-  ["maxAlt", "Vent vers 1500 m", "au-delà, rafales possibles au sol, km/h"],
+  ["maxAlt", "Vent max vers 1500 m", "850 hPa, km/h"],
   ["capeWarn", "Instabilité : vigilance", "CAPE, J/kg"],
   ["capeStop", "Instabilité : orage", "CAPE, J/kg"],
   ["startHour", "Début de journée", "heure"],
@@ -116,13 +116,13 @@ const LEVELS_G = {
 export const KINDS = {
   deco: {
     id: "deco", key: "limits", fields: LIMIT_FIELDS, levels: LEVELS_VOL,
-    label: "Déco", place: "déco", here: "au déco", limitsTitle: "Mes limites de vol", kicker: "Vol",
+    label: "Déco", place: "déco", here: "au déco", limitsTitle: "Limites de vol", limitsShort: "Limites vol", kicker: "Vol",
     titles: ["Favorable", "À surveiller", "Défavorable"],
     dir: { ok: "dans l'axe du déco", cross: "travers au déco", out: "hors secteur : déco sous le vent possible", outLevel: 2 }
   },
   gonflage: {
     id: "gonflage", key: "limitsG", fields: LIMIT_FIELDS_G, levels: LEVELS_G,
-    label: "Gonflage", place: "terrain", here: "sur le terrain", limitsTitle: "Mes limites de gonflage", kicker: "Gonflage face voile",
+    label: "Gonflage", place: "terrain", here: "sur le terrain", limitsTitle: "Limites de gonflage", limitsShort: "Limites gonflage", kicker: "Gonflage face voile",
     titles: ["Favorable", "À surveiller", "Défavorable"],
     // Sur un terrain, un vent hors secteur passe par les haies et les arbres : turbulent, sans être un piège de déco
     dir: { ok: "bien orienté sur le terrain", cross: "de travers sur le terrain", out: "hors secteur : turbulences d'obstacles possibles", outLevel: 1 }

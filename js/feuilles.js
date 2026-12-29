@@ -20,7 +20,7 @@ export function openLimits(K) {
     `<label class="field"><span>${label}<small>${sub}</small></span><input type="number" name="${k}" value="${L[k]}" inputmode="numeric"></label>`
   ).join("") + `
     <div class="actions">
-      <button type="submit" class="btn primary">Enregistrer</button>
+      <button type="submit" class="btn primary">Enregistrer les limites</button>
     </div>`;
   markLevel();
   $("limitsDlg").showModal();
@@ -32,7 +32,7 @@ function markLevel() {
   const cur = Object.keys(levels).find((k) => Object.entries(levels[k]).every(([n, v]) => +el(f, n).value === v));
   f.querySelectorAll("[data-level]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.level === cur)));
   $("levelHint").textContent = (cur ? `Repères ${LEVEL_NAMES[cur].toLowerCase()}` : "Réglages personnalisés")
-    + ", indicatifs : ajuste-les avec ton moniteur. Rien n'est pris en compte avant « Enregistrer ».";
+    + ", indicatifs : ajuste-les avec ton moniteur.";
 }
 
 $("limitsForm").addEventListener("click", (e) => {
@@ -53,10 +53,10 @@ $("limitsForm").addEventListener("submit", () => {
 });
 
 export function openModel() {
-  $("modelForm").innerHTML = `<p class="hint">Le verdict principal suit ce modèle. Météo-France, ICON et ECMWF sont de toute façon comparés en plus.</p>
+  $("modelForm").innerHTML = `<p class="hint">Il donne le verdict principal. Météo-France, ICON et ECMWF restent comparés.</p>
     ${Object.entries(MODELS).map(([k, n]) => `<label class="choice"><input type="radio" name="model" value="${k}"${k === state.limits.model ? " checked" : ""}>
       <span><b>${n}</b><small>${MODEL_INFO[k]}</small></span></label>`).join("")}
-    <div class="actions"><button type="submit" class="btn primary">Enregistrer</button></div>`;
+    <div class="actions"><button type="submit" class="btn primary">Utiliser ce modèle</button></div>`;
   $("modelDlg").showModal();
 }
 
@@ -67,7 +67,28 @@ $("modelForm").addEventListener("submit", () => {
   refresh();
 });
 
-export function openSites() { renderHome(); renderSitesList(); resetSiteForm(); backupHint(); $("sitesDlg").showModal(); }
+// Une seule feuille, trois vues qui se remplacent : la liste, la recherche d'un déco, le formulaire
+let formFrom = "list"; // d'où l'on est venu au formulaire, pour y revenir
+export function openSites(view = "list") {
+  renderHome(); renderSitesList(); resetSiteForm(); resetSearch(); backupHint();
+  formFrom = "list";
+  $("sitesDlg").showModal();
+  showView(view);
+}
+
+function showView(view) {
+  $("listView").hidden = view !== "list"; $("addView").hidden = view === "list";
+  $("pgeSearch").hidden = view !== "search"; $("siteForm").hidden = view !== "form";
+  if (view === "search") $("siteFormTitle").textContent = "Ajouter un site";
+  $("sitesDlg").scrollTop = 0;
+  $(view === "list" ? "listTitle" : "siteFormTitle").focus({ preventScroll: true });
+}
+
+function resetSearch() { $("pge-q").value = ""; $("pgeResults").innerHTML = ""; }
+
+$("addBtn").addEventListener("click", () => { resetSearch(); showView("search"); });
+$("manualBtn").addEventListener("click", () => { resetSiteForm(); formFrom = "search"; showView("form"); });
+$("siteBack").addEventListener("click", () => showView($("siteForm").hidden ? "list" : formFrom));
 
 // ---------- Chez moi : la commune de résidence, pour classer les sites par distance ----------
 // Le service de recherche de communes d'Open-Meteo : gratuit, sans clé, et l'appli lui parle déjà
@@ -77,7 +98,7 @@ function renderHome(editing = false) {
   const h = state.home, now = $("homeNow");
   now.hidden = !h || editing;
   $("homeSearch").hidden = !!h && !editing;
-  if (h) now.innerHTML = `<span>Chez toi : <b>${esc(h.name)}</b>${h.area ? ` <small>${esc(h.area)}</small>` : ""}</span>
+  if (h) now.innerHTML = `<span>Ma commune : <b>${esc(h.name)}</b>${h.area ? ` <small>${esc(h.area)}</small>` : ""}</span>
     <button type="button" class="btn" data-home-edit>Changer</button><button type="button" class="btn" data-home-clear>Retirer</button>`;
   $("home-q").value = ""; $("homeResults").innerHTML = "";
   // Deux boutons côte à côte : on raccourcit pour que les deux se lisent en entier
@@ -109,6 +130,8 @@ function setHome(h) {
   if (state.view === "overview") render(); // le tableau se reclasse derrière la feuille, sans rien recharger
 }
 
+// Sous la liste, le champ et ses résultats finiraient sous le clavier : on les remonte
+$("home-q").addEventListener("focus", () => $("home").scrollIntoView({ block: "start" }));
 $("home-q").addEventListener("input", () => { clearTimeout(homeTimer); homeTimer = setTimeout(homeSearch, 300); });
 $("home").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
@@ -125,9 +148,8 @@ async function backupHint(msg) {
   const gen = ++hintGen;
   $("exportBtn").disabled = !state.sites.length;
   if (msg) { $("backupHint").textContent = msg; return; }
-  const text = !state.sites.length ? "Tu peux aussi importer des sites exportés depuis un autre téléphone."
-    : await storageProtected() ? "Tes sites sont protégés sur ce téléphone. Exporte-les pour les retrouver après une réinstallation ou sur un autre appareil."
-    : "Le téléphone peut effacer tes sites s'il manque de place : exporte-les de temps en temps.";
+  const text = !state.sites.length || await storageProtected() ? ""
+    : "Ton téléphone peut effacer tes sites s'il manque de place : exporte-les.";
   if (gen === hintGen) $("backupHint").textContent = text;
 }
 
@@ -199,8 +221,7 @@ function renderSitesList() {
   $("sitesList").innerHTML = byHome(state.sites).map((s) => `
     <div class="site-row">
       <button class="info" data-use="${esc(s.id)}" aria-label="Ouvrir ${esc(s.name)}"><b>${esc(s.name)}</b><small>${kind(s).label} ${s.alt} m, ${cardinal(s.secMin)} à ${cardinal(s.secMax)}${s.piou ? ` · balise ${esc(s.piou)}` : s.ffvl ? ` · balise FFVL ${esc(s.ffvl)}` : ""}${s.land ? " · atterro" : ""}${state.home ? ` · ${kmText(homeKm(s))}` : ""}</small></button>
-      <button class="btn" data-edit="${esc(s.id)}">Modifier</button>
-      <button class="btn danger" data-del="${esc(s.id)}" aria-label="Supprimer ${esc(s.name)}">✕</button>
+      <button class="btn" data-edit="${esc(s.id)}" aria-label="Modifier ${esc(s.name)}">Modifier</button>
     </div>`).join("");
 }
 
@@ -213,8 +234,9 @@ function resetSiteForm(s) {
   el(f, "type").value = s && s.type === "gonflage" ? "gonflage" : "deco";
   if (s && s.land) { el(f, "landLat").value = s.land.lat; el(f, "landLon").value = s.land.lon; el(f, "landNet").value = s.land.ffvl ? "ffvl" : "piou"; el(f, "landBeacon").value = s.land.ffvl || s.land.piou || ""; }
   landFieldsShown();
-  $("pgeSearch").hidden = !!s;
-  $("pge-q").value = ""; $("pgeResults").innerHTML = ""; $("pgeStatus")?.remove();
+  $("pgeStatus")?.remove();
+  $("siteDelete").hidden = !s;
+  $("sf-more").open = !!s && !!(s.land || s.piou || s.ffvl || s.note); // des valeurs saisies ne restent pas cachées
   $("siteFormTitle").textContent = s ? `Modifier ${s.name}` : "Ajouter un site";
   $("siteSubmit").textContent = s ? "Enregistrer le site" : "Ajouter le site";
 }
@@ -268,7 +290,7 @@ async function pgeSearch() {
   const hits = rows.filter((x) => words.every((w) => x.key.includes(w)))
     .sort((a, b) => b.key.startsWith(words[0]) - a.key.startsWith(words[0]) || a.key.localeCompare(b.key)).slice(0, 8)
     .map(({ r }) => ({ r, d: state.home ? km(state.home.lat, state.home.lon, r[1], r[2]) : null })); // distance depuis chez toi
-  pgeRender(hits, "Aucun déco trouvé.");
+  pgeRender(hits, "Aucun déco trouvé. Un terrain de gonflage se saisit à la main.");
 }
 
 // Déjà dans mes sites : même fiche, ou un déco à moins de 300 m
@@ -340,8 +362,9 @@ async function pgeFill(id) {
   const status = document.createElement("p");
   status.className = "hint"; status.id = "pgeStatus";
   status.textContent = `${name} : ${sec ? "secteur repris des orientations principales" : "pas d'orientation connue, secteur à saisir"}${s.land ? ", atterro connu" : ", atterro inconnu (facultatif)"}. Recherche d'une balise…`;
-  $("pgeSearch").after(status);
-  status.scrollIntoView({ block: "start" });
+  f.prepend(status);
+  $("sf-more").open = true;
+  formFrom = "search"; showView("form");
   try {
     const b = await nearestBeacon(lat, lon);
     if (pick !== pgePick) return;
@@ -358,11 +381,7 @@ async function pgeFill(id) {
 
 $("pge-q").addEventListener("input", pgeSearch);
 
-// Sous la liste des sites, le champ finirait sous le clavier avec ses résultats : on le remonte en haut de la feuille
-$("pge-q").addEventListener("focus", () => {
-  pgeLoad().catch(() => {});
-  $("siteFormTitle").scrollIntoView({ block: "start" });
-});
+$("pge-q").addEventListener("focus", () => { pgeLoad().catch(() => {}); });
 
 $("pgeResults").addEventListener("click", (e) => {
   const a = e.target.closest("[data-pge-add]"); if (a) { pgeQuickAdd(+a.dataset.pgeAdd, a); return; }
@@ -377,21 +396,23 @@ $("sitesList").addEventListener("click", (e) => {
   if (b.dataset.use) { $("sitesDlg").close(); openSite(b.dataset.use); }
   if (b.dataset.edit) {
     resetSiteForm(state.sites.find((s) => s.id === b.dataset.edit));
-    // Le formulaire est sous la liste des sites, souvent hors de l'écran : on y descend pour montrer qu'il est rempli
-    $("siteFormTitle").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-  }
-  if (b.dataset.del) {
-    const s = state.sites.find((x) => x.id === b.dataset.del);
-    if (s && confirm(`Supprimer ${s.name} ?`)) {
-      state.sites = state.sites.filter((x) => x.id !== s.id); store.set("sites", state.sites); backupHint();
-      const shown = state.siteId === s.id;
-      if (shown && state.sites.length) { state.siteId = state.sites[0].id; store.set("siteId", state.siteId); }
-      // Le site affiché disparaît, ou plus aucun site : retour au tableau (et à l'accueil s'il est vide)
-      if (state.view === "overview" || shown) loadOverview();
-      renderSitesList();
-    }
+    formFrom = "list"; showView("form");
   }
 });
+
+$("siteDelete").addEventListener("click", () => {
+  const s = state.sites.find((x) => x.id === el($("siteForm"), "id").value);
+  if (!s || !confirm(`Supprimer ${s.name} ?`)) return;
+  state.sites = state.sites.filter((x) => x.id !== s.id); store.set("sites", state.sites); backupHint();
+  const shown = state.siteId === s.id;
+  if (shown && state.sites.length) { state.siteId = state.sites[0].id; store.set("siteId", state.siteId); }
+  // Le site affiché disparaît, ou plus aucun site : retour au tableau (et à l'accueil s'il est vide)
+  if (state.view === "overview" || shown) loadOverview();
+  renderSitesList(); showView("list");
+});
+
+// Un champ refusé dans la partie repliée : on la déplie, sinon le navigateur ne peut pas le montrer
+$("siteForm").addEventListener("invalid", (e) => { if ($("sf-more").contains(e.target)) $("sf-more").open = true; }, true);
 
 $("siteForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -433,7 +454,7 @@ $("geoBtn").addEventListener("click", () => {
     const { latitude, longitude } = pos.coords;
     el(f, "lat").value = latitude.toFixed(4); el(f, "lon").value = longitude.toFixed(4);
     await fillAlt(latitude, longitude);
-    b.textContent = "Ma position";
+    b.textContent = "Utiliser ma position";
   }, () => { b.textContent = "Position refusée"; }, { enableHighAccuracy: true, timeout: 10000 });
 });
 
@@ -466,7 +487,7 @@ $("siteForm").addEventListener("paste", (e) => {
   if (pair[0] === "lat" && !el(f, "alt").value) fillAlt(ll[0], ll[1]);
 });
 
-$("siteCancel").addEventListener("click", () => $("sitesDlg").close());
+document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 
 // Fermer une feuille en touchant le fond. La cible seule ne suffit pas : un toucher dans la marge de la feuille,
 // ou un défilement entre l'appui et le relâché (focus de la recherche), donne aussi la feuille pour cible
@@ -477,7 +498,11 @@ document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (
 }));
 
 // Un terrain de gonflage n'a pas d'atterro : c'est le terrain lui-même
-function landFieldsShown() { $("sf-land").hidden = el($("siteForm"), "type").value === "gonflage"; }
+function landFieldsShown() {
+  const g = el($("siteForm"), "type").value === "gonflage";
+  $("sf-land").hidden = g;
+  $("secHint").textContent = `D'où vient le vent : 0 nord, 90 est, 180 sud, 270 ouest.${g ? " Écarte les directions où il passe par des haies ou des arbres." : ""}`;
+}
 $("sf-type").addEventListener("change", landFieldsShown);
 
 // Sites ajoutés avant que l'appli connaisse les atterros : on reprend celui de ParaglidingEarth (sites « pge… »)
