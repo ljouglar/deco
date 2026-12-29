@@ -1,5 +1,5 @@
 # Chaque nuit, après la publication de la FFVL sur data.gouv.fr (vers 2 h 20 UTC) : régénère les listes de balises et
-# de terrains, et publie une nouvelle version de l'appli seulement si elles ont changé. Un échec envoie un e-mail.
+# de terrains, et les publie seulement si elles ont changé. Un échec envoie un e-mail.
 name: Listes FFVL
 
 on:
@@ -23,15 +23,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- balises-ffvl.json terrains-ffvl.json; then
-            echo "Listes inchangées, pas de nouvelle version."
+            echo "Listes inchangées, rien à publier."
             exit 0
           fi
           git diff --stat -- balises-ffvl.json terrains-ffvl.json
-          # Toute modification doit changer CACHE, sinon les téléphones gardent l'ancienne version
-          python3 -I -c "import pathlib, re; p = pathlib.Path('sw.js'); p.write_text(re.sub(r'deco-v(\d+)', lambda m: f'deco-v{int(m[1]) + 1}', p.read_text(), count=1))"
+          # CACHE (sw.js) ne change pas : le service worker rafraîchit les listes en arrière-plan. Le changer
+          # afficherait « Nouvelle version de Déco disponible » presque chaque jour, pour quelques terrains
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add balises-ffvl.json terrains-ffvl.json sw.js
+          git add balises-ffvl.json terrains-ffvl.json
           git commit -m "Rafraîchit les listes FFVL"
           git pull --rebase
           git push

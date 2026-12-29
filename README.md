@@ -361,7 +361,7 @@ Il contrôle :
   import, suppression jusqu'à l'accueil ;
 - **le réseau lent** : Open-Meteo ne répond plus, l'appli doit retomber sur le cache ;
 - **le service worker** : chaque fichier de l'appli figure dans `SHELL`, et `CACHE`
-  a changé si l'appli a changé depuis le dernier commit.
+  a changé si l'appli a changé depuis le dernier commit (hors listes FFVL).
 
 Le banc s'ouvre aussi à la main, en local uniquement :
 http://localhost:8000/tools/banc.html#parcours (ou `#lent`, `#tableau`, `#deco`…).
@@ -397,8 +397,10 @@ les autres sont reprises dans sa note.
 
 Les listes FFVL (`balises-ffvl.json`, 9 Ko, et `terrains-ffvl.json`, environ 600 Ko, soit
 200 Ko compressés) se régénèrent chaque nuit avec `tools/ffvl_snapshot.py`
-(`.github/workflows/listes-ffvl.yml`) : une nouvelle version de l'appli ne part que si
-elles ont changé, et la date affichée avec les consignes est celle du dernier changement.
+(`.github/workflows/listes-ffvl.yml`) et ne sont publiées que si elles ont changé, sans
+toucher à `CACHE` : le téléphone les rafraîchit en arrière-plan quand il s'en sert, sans
+avis, et les nouvelles consignes s'affichent à l'ouverture suivante. La date affichée
+avec les consignes est celle du dernier changement.
 Une liste qui fond de plus de 20 % est refusée, et l'échec envoie un e-mail. Les balises
 OpenWindMap en sont écartées : l'appli les lit chez Pioupiou. Comme le robot pousse sur
 `main`, faire `git pull --rebase` avant de pousser.

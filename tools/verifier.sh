@@ -63,8 +63,9 @@ print("OK" if not manque else "KO", "fichiers de SHELL présents" + (f" : absent
 print("OK" if not oublie else "KO", "fichiers de l'appli dans SHELL" + (f" : oubliés {oublie} (l'appli ne s'ouvrirait plus hors ligne)" if oublie else ""))
 sys.exit(1 if manque or oublie else 0)
 EOF
-# Toute modification de l'appli doit changer CACHE, sinon les téléphones gardent l'ancienne version
-if ! git diff --quiet HEAD -- index.html style.css js fonts manifest.webmanifest sites-fr.json balises-ffvl.json terrains-ffvl.json sw.js icons 2>/dev/null; then
+# Toute modification de l'appli doit changer CACHE, sinon les téléphones gardent l'ancienne version ;
+# sauf les listes FFVL, que le service worker rafraîchit en arrière-plan
+if ! git diff --quiet HEAD -- index.html style.css js fonts manifest.webmanifest sites-fr.json sw.js icons 2>/dev/null; then
   avant=$(git show HEAD:sw.js | grep -o 'CACHE = "[^"]*"'); apres=$(grep -o 'CACHE = "[^"]*"' sw.js)
   if [ "$avant" != "$apres" ]; then ok "CACHE changé ($avant → $apres)"; else ko "l'appli a changé mais pas CACHE dans sw.js ($apres)"; fi
 else
